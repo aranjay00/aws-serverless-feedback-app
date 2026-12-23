@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Serverless Contact App</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f4f6f9; }
+    .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    input, textarea { width: 100%; padding: 10px; margin: 8px 0 15px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #0073bb; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #005a94; }
+    .msg { background: white; padding: 12px; margin-top: 10px; border-left: 4px solid #0073bb; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Serverless Feedback App</h2>
+    <form id="contactForm">
+      <input type="text" id="name" placeholder="Your Name" required>
+      <input type="email" id="email" placeholder="Your Email" required>
+      <textarea id="message" rows="4" placeholder="Your Message" required></textarea>
+      <button type="submit">Send to AWS Lambda</button>
+    </form>
+    <p id="status"></p>
+  </div>
+
+  <h3>Saved Submissions (Live from DynamoDB)</h3>
+  <div id="records">Loading...</div>
+
+  <script>
+    const LAMBDA_URL = "https://lcqujuc54ch4he6xv7g7dxdjri0lyhle.lambda-url.ap-south-1.on.aws";
+
+    async function loadMessages() {
+      const res = await fetch(LAMBDA_URL);
+      const items = await res.json();
+      document.getElementById("records").innerHTML = items.map(i => `
+        <div class="msg"><strong>${i.name}</strong> (${i.email})<br>${i.message}</div>
+      `).join("") || "No messages yet.";
+    }
+
+    document.getElementById("contactForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("status").innerText = "Sending...";
+      await fetch(LAMBDA_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          message: document.getElementById("message").value
+        })
+      });
+      document.getElementById("status").innerText = "Saved to DynamoDB!";
+      e.target.reset();
+      loadMessages();
+    });
+
+    loadMessages();
+  </script>
+</body>
+</html>
